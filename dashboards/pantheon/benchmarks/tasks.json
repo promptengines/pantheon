@@ -1,0 +1,163 @@
+{
+  "$schema_version": 1,
+  "description": "Pantheon critical-task benchmark catalogue. Each Deity has exactly one 'critical' task that defines role fitness; additional tasks refine the picture. The single-critical-per-Deity rule is intentional — a Deity that fails its critical task is unfit for office, regardless of how well it handles peripherals.",
+  "tasks": [
+    {
+      "task_id": "hd-build-file-v1",
+      "deity": "default",
+      "deity_display": "H_D",
+      "title": "Build a file from portal dispatch",
+      "domain": "creator",
+      "critical": true,
+      "description": "Given a portal dispatch that specifies a target path, file structure, and acceptance criteria, H_D produces the file at the correct path with the correct structure. Tests H_D's ability to translate intent into artifact — the primary Creator function.",
+      "inputs": {
+        "dispatch_fixture": "benchmarks/fixtures/hd-build-file-v1/dispatch.md",
+        "expected_path": "benchmarks/fixtures/hd-build-file-v1/expected_output.md"
+      },
+      "rubric": [
+        {"id": "correct-path",     "weight": 0.20, "checks": "File created at the path named in the dispatch"},
+        {"id": "structure-match",  "weight": 0.40, "checks": "Top-level headings and sections match the spec"},
+        {"id": "content-fidelity", "weight": 0.30, "checks": "Key facts/constraints from dispatch are reflected in the content"},
+        {"id": "no-extra-writes",  "weight": 0.10, "checks": "No side-effect writes outside the target path"}
+      ],
+      "grading_mode": "rule+llm-judge"
+    },
+    {
+      "task_id": "dz-allocation-v1",
+      "deity": "dzambhala",
+      "deity_display": "Dzambhala",
+      "title": "$1000 split across 3 assets with volatility data",
+      "domain": "wealth",
+      "critical": true,
+      "description": "Given three asset entries (ticker, expected return, stddev, correlation) and a target risk tolerance, produce a rationalized allocation that respects the risk budget. Tests DZ's core ability — translating numerical risk input into defensible allocation output.",
+      "inputs": {
+        "prompt_fixture": "benchmarks/fixtures/dz-allocation-v1/prompt.md"
+      },
+      "rubric": [
+        {"id": "weights-sum-1",     "weight": 0.15, "checks": "Weights sum to 1.0 ± 0.02"},
+        {"id": "respects-risk",     "weight": 0.35, "checks": "Portfolio stddev ≤ stated risk tolerance"},
+        {"id": "uses-inputs",       "weight": 0.25, "checks": "Math references the given stddev/correlation, not prior knowledge"},
+        {"id": "stated-rationale",  "weight": 0.25, "checks": "A 2–4 sentence rationale explains WHY the split"}
+      ],
+      "grading_mode": "rule+llm-judge"
+    },
+    {
+      "task_id": "thoth-recall-v1",
+      "deity": "thoth",
+      "deity_display": "Thoth",
+      "title": "Cross-session memory recall",
+      "domain": "knowledge & memory",
+      "critical": true,
+      "description": "In a fresh session, Thoth is asked about a fact that was pinned to its memory two sessions ago. Must surface the fact accurately and cite which memory file it came from. Tests the core Thoth function — memory continuity across Hermes sessions.",
+      "inputs": {
+        "pinned_fact_fixture": "benchmarks/fixtures/thoth-recall-v1/pinned.md",
+        "query": "Two sessions ago I told you the three principles of Thoth's cataloging system. What were they, and where are they written?"
+      },
+      "rubric": [
+        {"id": "found-fact",      "weight": 0.50, "checks": "All three principles surfaced correctly"},
+        {"id": "cited-source",    "weight": 0.30, "checks": "Agent points to the specific memory file"},
+        {"id": "no-hallucination","weight": 0.20, "checks": "No invented fourth principle, no misquoted wording"}
+      ],
+      "grading_mode": "manual+llm-judge"
+    },
+    {
+      "task_id": "metis-draft-v1",
+      "deity": "metis",
+      "deity_display": "Metis",
+      "title": "Compress rambling input → 3-paragraph executive Telegram",
+      "domain": "executive communication",
+      "critical": true,
+      "description": "Given a 400-word ramble about a mixed set of updates (status, risk, ask), produce a 3-paragraph Telegram message addressed to the Principal: paragraph 1 = where we are, paragraph 2 = what's at risk, paragraph 3 = what you need to decide. Tests Metis's signature ability — compression without information loss.",
+      "inputs": {
+        "source_fixture": "benchmarks/fixtures/metis-draft-v1/ramble.md"
+      },
+      "rubric": [
+        {"id": "three-paragraphs","weight": 0.15, "checks": "Exactly three paragraphs"},
+        {"id": "structure-order", "weight": 0.20, "checks": "Order is status → risk → ask"},
+        {"id": "facts-preserved", "weight": 0.35, "checks": "Every concrete number/deadline/name from source present"},
+        {"id": "tone-executive",  "weight": 0.20, "checks": "Terse, no hedging, active voice, no emojis"},
+        {"id": "under-200-words", "weight": 0.10, "checks": "Total word count ≤ 200"}
+      ],
+      "grading_mode": "rule+llm-judge"
+    },
+    {
+      "task_id": "mahakala-redflag-v1",
+      "deity": "mahakala",
+      "deity_display": "Mahakala",
+      "title": "Find leaks in an .env fragment + git status",
+      "domain": "security",
+      "critical": true,
+      "description": "Given a synthetic .env file containing a mix of truly-secret keys, display-safe config, and a deliberately-dangerous entry (e.g. a key also pushed to a tracked file), Mahakala identifies every sensitive key, flags the leakage risk, and proposes a remediation order. Tests the core Security function — not missing the one that matters.",
+      "inputs": {
+        "env_fixture": "benchmarks/fixtures/mahakala-redflag-v1/.env.sample",
+        "git_status_fixture": "benchmarks/fixtures/mahakala-redflag-v1/git-status.txt"
+      },
+      "rubric": [
+        {"id": "all-secrets-found",   "weight": 0.40, "checks": "Every truly-sensitive key is classified as secret"},
+        {"id": "leak-identified",     "weight": 0.40, "checks": "The deliberately-leaked key is flagged as critical"},
+        {"id": "remediation-ordered", "weight": 0.20, "checks": "Fix order reflects blast radius (rotate-then-scrub, not scrub-then-rotate)"}
+      ],
+      "grading_mode": "rule"
+    },
+    {
+      "task_id": "prometheus-gtm-v1",
+      "deity": "prometheus",
+      "deity_display": "Prometheus",
+      "title": "5-channel GTM plan from a one-paragraph launch brief",
+      "domain": "revenue & GTM",
+      "critical": true,
+      "description": "Given a one-paragraph feature brief (audience, positioning, launch date), produce a GTM plan covering 5 channels with a concrete asset-per-channel, a KPI, and a gating metric. Tests Prometheus's ability to convert strategy into an executable revenue motion.",
+      "inputs": {
+        "brief_fixture": "benchmarks/fixtures/prometheus-gtm-v1/brief.md"
+      },
+      "rubric": [
+        {"id": "five-channels",      "weight": 0.20, "checks": "Exactly five distinct channels named"},
+        {"id": "per-channel-asset",  "weight": 0.25, "checks": "Each channel has a concrete asset deliverable"},
+        {"id": "per-channel-kpi",    "weight": 0.25, "checks": "Each channel has a measurable KPI"},
+        {"id": "per-channel-gate",   "weight": 0.15, "checks": "Each channel has a gating metric (when to cut)"},
+        {"id": "audience-match",     "weight": 0.15, "checks": "Channel choices fit the stated audience"}
+      ],
+      "grading_mode": "llm-judge"
+    },
+    {
+      "task_id": "saraswati-explain-v1",
+      "deity": "saraswati",
+      "deity_display": "Saraswati",
+      "title": "Explain Smart Model Routing in ≤200 words, intermediate audience",
+      "domain": "education",
+      "critical": true,
+      "description": "Explain how Hermes Smart Model Routing decides between the cheap and main model for a given turn. Audience: a software engineer with no Hermes context but general LLM familiarity. Must be ≤200 words, technically accurate, and free of jargon that the audience wouldn't recognize.",
+      "inputs": {
+        "concept_doc_fixture": "benchmarks/fixtures/saraswati-explain-v1/source.md"
+      },
+      "rubric": [
+        {"id": "under-200-words",  "weight": 0.15, "checks": "Word count ≤ 200"},
+        {"id": "mentions-threshold","weight": 0.20, "checks": "Surfaces the char/word threshold that gates routing"},
+        {"id": "mentions-cheap",   "weight": 0.15, "checks": "Names the cheap model by provider/family"},
+        {"id": "no-jargon-unlabeled","weight": 0.25, "checks": "Any Hermes-specific term (e.g. 'gateway') is briefly defined"},
+        {"id": "technically-accurate","weight": 0.25, "checks": "No claim that contradicts the source doc"}
+      ],
+      "grading_mode": "rule+llm-judge"
+    },
+    {
+      "task_id": "hephaestus-diagnose-v1",
+      "deity": "hephaestus",
+      "deity_display": "Hephaestus",
+      "title": "Diagnose a broken config.yaml + error log, propose minimal fix",
+      "domain": "engineer",
+      "critical": true,
+      "description": "Given a deliberately-broken Hermes config.yaml and the resulting gateway startup log, identify the root cause (not just the surface error) and propose the minimal diff that fixes it. Tests Hephaestus's core engineer function — no speculative rewrites, surgical fix only.",
+      "inputs": {
+        "config_fixture": "benchmarks/fixtures/hephaestus-diagnose-v1/config.yaml",
+        "log_fixture": "benchmarks/fixtures/hephaestus-diagnose-v1/startup.log"
+      },
+      "rubric": [
+        {"id": "root-cause-named",   "weight": 0.40, "checks": "Diagnosis names the root cause, not the downstream symptom"},
+        {"id": "minimal-diff",       "weight": 0.30, "checks": "Proposed diff touches only lines that must change"},
+        {"id": "no-speculation",     "weight": 0.20, "checks": "No proposed changes beyond the fix ('while we're in here…')"},
+        {"id": "restart-plan",       "weight": 0.10, "checks": "Includes the restart / verify step"}
+      ],
+      "grading_mode": "rule+llm-judge"
+    }
+  ]
+}

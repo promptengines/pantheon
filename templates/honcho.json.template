@@ -1,0 +1,12 @@
+{
+  "enabled": false,
+  "workspace": "<deity-name>",
+  "aiPeer": "hermes",
+  "memoryMode": "hybrid",
+  "recallMode": "hybrid",
+  "writeFrequency": "async",
+  "saveMessages": true,
+  "sessionStrategy": "per-repo",
+  "dialecticReasoningLevel": "low",
+  "dialecticMaxChars": 800
+}

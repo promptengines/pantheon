@@ -1,0 +1,81 @@
+# =============================================================================
+# Pantheon — docker-compose Template for Multi-Deity Setup
+# =============================================================================
+# This docker-compose file demonstrates how to run multiple Deity containers
+# with the correct volume mounts and environment configuration.
+#
+# Usage:
+#   docker-compose -f templates/docker/docker-compose.template.yml up -d
+#
+# IMPORTANT:
+#   - Replace all <your-...> placeholders with actual values
+#   - Volume paths must be ABSOLUTE (no ~ expansion)
+#   - Each Deity gets its own container with isolated volumes
+#   - The PANTHEON_ROOT mount provides shared project access
+# =============================================================================
+
+version: "3.8"
+
+services:
+  # ─── Hermetic_Demiurge (Default Deity) ──────────────────────────────────
+  # H_D has full read-write access to the entire /project mount.
+  hermetic-demiurge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - HERMES_HOME=/home/agent/.hermes
+      - PANTHEON_ROOT=/project
+    volumes:
+      # Shared project mount (read-write for H_D)
+      - <absolute-pantheon-root>:/project
+      # Desktop read mount (read-only — gives visibility into adjacent files)
+      - <absolute-home>/Desktop:/desktop:ro
+      # Git credentials (read-only)
+      - <absolute-home>/.hermes/git:/etc/hermes-git:ro
+      # H_D sandbox workspace
+      - <absolute-home>/.hermes/sandboxes:/home/agent/.hermes/sandboxes
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    pids_limit: 256
+    tmpfs:
+      - /tmp
+      - /var/tmp
+      - /run
+
+  # ─── Additional Deity ─────────────────────────────────────────────────────
+  # Each additional Deity has read-write to /project but other Realms are
+  # mounted read-only. Uncomment and duplicate for each Deity.
+  #
+  # <deity-name>:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   environment:
+  #     - HERMES_HOME=/home/agent/.hermes
+  #     - PANTHEON_ROOT=/project
+  #   volumes:
+  #     # Shared project mount
+  #     - <absolute-pantheon-root>:/project
+  #     # Desktop read mount (read-only — gives visibility into adjacent files)
+  #     - <absolute-home>/Desktop:/desktop:ro
+  #     # Git credentials (read-only)
+  #     - <absolute-home>/.hermes/git:/etc/hermes-git:ro
+  #     # This Deity's Realm (read-write)
+  #     - <absolute-pantheon-root>/<Realm Name>:/project/<Realm Name>
+  #     # Other Deities' Realms (read-only)
+  #     - <absolute-pantheon-root>/The Demiurge Singularity:/project/The Demiurge Singularity:ro
+  #     - <absolute-pantheon-root>/The Library of Thoth:/project/The Library of Thoth:ro
+  #     # Deity sandbox workspace
+  #     - <absolute-home>/.hermes/profiles/<deity-name>/sandboxes:/home/agent/.hermes/sandboxes
+  #   cap_drop:
+  #     - ALL
+  #   security_opt:
+  #     - no-new-privileges
+  #   pids_limit: 256
+  #   tmpfs:
+  #     - /tmp
+  #     - /var/tmp
+  #     - /run

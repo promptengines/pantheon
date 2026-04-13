@@ -1,0 +1,46 @@
+# =============================================================================
+# Pantheon — Provisioning Set
+# =============================================================================
+# This file controls which Deities install.sh provisions as Hermes profiles.
+# It is ONLY consulted on the provisioning track. Channeling (the zero-install
+# path) does not use this file — see channeling.md.
+#
+# Edit BEFORE running install.sh. Uncomment Deities you want provisioned;
+# comment out any you don't. The list is opinionated, not prescriptive — you
+# can run install.sh with just `default` and channel the rest.
+#
+# `default` is Hermetic_Demiurge (H_D) and is required if you provision at all.
+# H_D is the default Hermes agent and the only Deity with full write access to
+# the entire Pantheon workspace.
+#
+# Adding a new Deity not on this list?
+#   1. Add its profile name below.
+#   2. Open scripts/provision-deity.sh and add a row to the lookup_deity()
+#      case statement (realm, display name, role).
+#   3. Create the realm with a deity.md + SOUL.md inside.
+#   4. Re-run install.sh.
+#
+# See deity-setup.md for the full new-Deity workflow.
+# =============================================================================
+
+provision:
+  # ── Always required ───────────────────────────────────────────────────────
+  - default          # Hermetic_Demiurge — builder & infrastructure manager
+
+  # ── Default-on (the opinionated starting set) ─────────────────────────────
+  # A builder, strategist, knowledge engineer, exec-comms operator, security
+  # guardian. Comment out any you don't want; you can still channel them.
+  - dzambhala        # Wealth, investment strategy, growth engineering
+  - thoth            # Knowledge, memory, QMD search, documentation
+  - metis            # Executive comms, interpersonal dynamics, politics
+  - mahakala         # Security, offensive testing, infrastructure hardening
+
+  # ── Default-off (uncomment to provision) ──────────────────────────────────
+  # All of these have full SOUL + mandate in their realm and are channelable
+  # without any setup. Uncomment to bring up a Hermes profile + (optional)
+  # Telegram bot.
+  # - hephaestus     # Craft, audio, fabrication, dead-code cleanup
+  # - prometheus     # Ventures, GTM, outreach, revenue
+  # - saraswati      # Education, curriculum, pedagogy
+  # - muse           # Media creation, generative images/video/audio
+  # - tenjin         # Office work, contracts, finances, scholarship

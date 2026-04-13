@@ -1,0 +1,66 @@
+# Environment and secrets
+.env
+.env.*
+!.env.template
+*.local
+
+# Personal / instance-specific files
+this-instance.md
+skills-lock.json
+to-do.md
+
+# Maintainer notes (sync from in-production Hermes → OSS)
+SYNC-FROM-HERMES.md
+
+# Agent session and memory data
+sessions/
+sandboxes/
+memories/
+logs/
+
+# Claude Code personal settings
+.claude/
+
+# Personal credential files
+.git-credentials
+.gitconfig
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Docker state (runtime only — templates are tracked)
+docker-data/
+
+# Exclude instance-specific directories
+council-chamber/
+pantheon-os/
+hermes-skills/
+archive/
+Projects/
+
+# Portal: ignore runtime traffic but track the structural READMEs
+portal/*
+!portal/README.md
+!portal/wiki-inbox/
+portal/wiki-inbox/*
+!portal/wiki-inbox/README.md

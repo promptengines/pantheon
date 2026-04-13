@@ -1,0 +1,83 @@
+# =============================================================================
+# Pantheon — Hermes config.yaml Template
+# =============================================================================
+# Copy this file to your Hermes profile directory and edit as needed.
+#   cp templates/config.yaml.template ~/.hermes/config.yaml
+#   cp templates/config.yaml.template ~/.hermes/profiles/<deity-name>/config.yaml
+#
+# See model-policy.md for current model recommendations.
+# See hermes-how-to.md for detailed explanation of each section.
+# =============================================================================
+
+# ─── Model ──────────────────────────────────────────────────────────────────
+# The default model and provider for this Deity.
+# Check model-policy.md → Active Models table before setting these values.
+# Do NOT hardcode a specific model — use the current default from model-policy.md.
+
+model:
+  default: <your-default-model>
+  compression: <your-compression-model>    # Used for context compression (choose a subscription model)
+  delegation: <your-delegation-model>       # Used for sub-agent delegation
+
+provider:
+  name: <your-default-provider>
+  base_url: <your-provider-base-url>        # e.g., https://openrouter.ai/api/v1
+
+# ─── Telegram ───────────────────────────────────────────────────────────────
+# Telegram integration is configured via .env (TELEGRAM_BOT_TOKEN, etc.)
+# This section enables the Telegram platform adapter.
+
+telegram:
+  enabled: true
+
+# ─── Terminal / Docker ──────────────────────────────────────────────────────
+# Hermes executes commands inside Docker containers for isolation.
+# Volume mounts are set in .env (TERMINAL_DOCKER_VOLUMES) — they are NOT
+# bridged from config.yaml. You MUST set them in .env.
+
+terminal:
+  backend: docker
+  cwd: /project                              # Working directory inside container
+  docker_image: nikolaik/python-nodejs:python3.11-nodejs20
+  container_persistent: true                 # Bind mounts survive container restarts
+  container_cpu: 1.0
+  container_memory: 5120                     # MB
+  container_disk: 51200                       # MB
+
+# ─── Session Management ─────────────────────────────────────────────────────
+# Sessions auto-reset after idle period or at a set hour.
+
+session_reset:
+  idle_minutes: 1440                          # 24 hours
+  at_hour: 4                                  # 4 AM daily reset
+
+# ─── Personality ────────────────────────────────────────────────────────────
+# The SOUL.md file is loaded fresh with every message — it IS the Deity's identity.
+# Place it at ~/.hermes/SOUL.md (default) or ~/.hermes/profiles/<deity>/SOUL.md.
+
+personality:
+  soul_file: SOUL.md
+
+# ─── MCP Servers ────────────────────────────────────────────────────────────
+# Model Context Protocol servers provide tools to the Deity.
+# qmd provides hybrid search over Pantheon documents.
+# Add other MCP servers as needed.
+
+mcp_servers:
+  qmd:
+    command: <your-qmd-binary-path>          # Must be a literal absolute path (no ~ expansion)
+    args:
+    - mcp
+
+# ─── Compression ────────────────────────────────────────────────────────────
+# When context exceeds this threshold, earlier messages are compressed.
+
+compression:
+  enabled: true
+  max_tokens: 120000                          # Compress when context exceeds this
+
+# ─── Timeout ───────────────────────────────────────────────────────────────
+# Maximum time for a single tool call (seconds).
+# Keep commands under 45 seconds to avoid timeout issues.
+
+timeout: 180

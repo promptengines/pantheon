@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pantheon Dashboard</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="sigil">⟁</span>
+      <h1>Pantheon</h1>
+      <span class="tagline">Controller Dashboard</span>
+    </div>
+    <div class="topbar-meta">
+      <div id="summary" class="summary">
+        <span id="summary-running" class="pill">—</span>
+        <span class="pill-sep">·</span>
+        <button id="summary-cost24h" class="pill pill-clickable" title="Click for spend breakdown">—</button>
+        <div id="spend-popover" class="spend-popover" hidden>
+          <div class="spend-popover-head">
+            <div class="spend-window-toggle" role="tablist">
+              <button class="spend-win active" data-window="24h">24h</button>
+              <button class="spend-win" data-window="7d">7d</button>
+              <button class="spend-win" data-window="30d">30d</button>
+            </div>
+            <div class="spend-totals muted tiny" id="spend-totals">—</div>
+          </div>
+          <div class="spend-body">
+            <ul class="spend-deity-list" id="spend-deity-list">
+              <li class="loading">Loading…</li>
+            </ul>
+            <div class="spend-detail" id="spend-detail">
+              <div class="muted tiny spend-hint">Click a Deity to see model/provider breakdown.</div>
+            </div>
+          </div>
+        </div>
+        <span class="pill-sep">·</span>
+        <span id="summary-updated" class="muted tiny">—</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="collapse-all-btn" class="btn ghost" title="Collapse or expand every card">Collapse all</button>
+        <button id="refresh-btn" class="btn ghost" title="Refresh now">Refresh</button>
+        <button id="restart-all-btn" class="btn danger" title="Restart every Deity gateway">Restart all</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab nav -->
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="deities" role="tab" aria-selected="true">Deities</button>
+    <button class="tab" data-tab="benchmarks" role="tab" aria-selected="false">Benchmarks</button>
+    <button class="tab" data-tab="providers" role="tab" aria-selected="false">Providers</button>
+    <button class="tab" data-tab="policies" role="tab" aria-selected="false">Model Policies</button>
+    <button class="tab" data-tab="docs" role="tab" aria-selected="false">Docs</button>
+  </nav>
+
+  <div id="backend-banner" class="backend-banner" hidden>
+    <div>
+      <strong>Local backend unreachable.</strong>
+      <span>Tried: <code id="banner-target">—</code></span>
+      <span>This dashboard is a control plane — it has to run on your Mac.</span>
+      <code>bash dashboards/pantheon/run.sh</code>
+    </div>
+    <button id="banner-retry" class="btn ghost">Retry</button>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- Left nav: deity list -->
+    <aside class="sidebar" id="sidebar" aria-label="Deities">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Pantheon</span>
+        <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+      </div>
+      <ul class="sidebar-list" id="sidebar-list">
+        <li class="muted tiny" style="padding: 10px 14px;">Loading…</li>
+      </ul>
+      <div class="sidebar-foot muted tiny">
+        <span class="sb-full">scripts/status.py</span>
+      </div>
+    </aside>
+
+    <div class="app-main">
+
+      <!-- Deities tab -->
+      <section class="tab-panel active" data-tab-panel="deities">
+        <main class="grid" id="grid">
+          <div class="loading">Loading Pantheon state…</div>
+        </main>
+      </section>
+
+      <!-- Benchmarks tab -->
+      <section class="tab-panel" data-tab-panel="benchmarks" hidden>
+        <div class="policy-hero">
+          <div>
+            <h2 class="policy-title">Benchmarks</h2>
+            <p class="muted" id="benchmarks-meta">
+              Measures how well each Deity performs its <em>critical function</em> — not how well the underlying model talks.
+              Each card shows role fitness, regression vs prior model stack, cost per successful run, and the task pass-rate.
+            </p>
+          </div>
+          <div class="policy-hero-actions">
+            <span class="pill" id="benchmarks-summary-pill">—</span>
+          </div>
+        </div>
+
+        <div class="bench-grid" id="bench-grid">
+          <div class="loading">Loading benchmark scorecard…</div>
+        </div>
+
+        <!-- Drill-down panel (hidden until a card is clicked) -->
+        <div class="bench-drilldown" id="bench-drilldown" hidden>
+          <div class="bench-drilldown-head">
+            <div>
+              <h3 id="bench-drill-title">—</h3>
+              <p class="muted tiny" id="bench-drill-sub"></p>
+            </div>
+            <button class="btn ghost" id="bench-drill-close">Close</button>
+          </div>
+          <div class="bench-drilldown-body" id="bench-drill-body"></div>
+        </div>
+
+        <!-- Record-a-run modal trigger -->
+        <div class="bench-log-hint muted tiny">
+          <span>Runs recorded at <code>~/.hermes/benchmarks/runs.jsonl</code>.</span>
+          <span>POST <code>/api/benchmarks/runs</code> to append, or use the “Record run” button in any drill-down.</span>
+        </div>
+      </section>
+
+      <!-- Providers tab -->
+      <section class="tab-panel" data-tab-panel="providers" hidden>
+        <div class="policy-hero">
+          <div>
+            <h2 class="policy-title">Providers</h2>
+            <p class="muted" id="providers-meta">Per-Deity spend by provider — implied retail vs actual seat cost. Subscription seats: Nous Portal $10/mo, OpenCode Go $10/mo, OpenAI Codex $20/mo.</p>
+          </div>
+          <div class="policy-hero-actions">
+            <div class="spend-window-toggle" id="providers-window-toggle" role="tablist">
+              <button class="spend-win active" data-window="24h">24h</button>
+              <button class="spend-win" data-window="7d">7d</button>
+              <button class="spend-win" data-window="30d">30d</button>
+            </div>
+            <span class="pill" id="providers-totals-pill" title="Pantheon-wide totals for the selected window">—</span>
+          </div>
+        </div>
+        <div class="providers-grid-wide" id="providers-grid">
+          <div class="loading">Loading…</div>
+        </div>
+      </section>
+
+      <!-- Model Policies tab -->
+      <section class="tab-panel" data-tab-panel="policies" hidden>
+        <div class="policy-hero">
+          <div>
+            <h2 class="policy-title">Model Policy</h2>
+            <p class="muted" id="policy-meta">Loading…</p>
+          </div>
+          <div class="policy-hero-actions">
+            <a class="btn ghost" id="policy-open-md" target="_blank">Open model-policy.md</a>
+          </div>
+        </div>
+
+        <div class="policy-stack-card">
+          <div class="policy-stack-head">
+            <h3>Canonical Default Stack</h3>
+            <span class="muted tiny">The <code>pantheon-default-stack</code> block in model-policy.md. Each card's "Reset to policy default" reads this.</span>
+          </div>
+          <div class="policy-stack-editor" id="policy-stack-editor"></div>
+          <div class="policy-stack-actions">
+            <button class="btn primary" id="policy-stack-save" disabled>Save to model-policy.md</button>
+            <button class="btn ghost" id="policy-stack-reset">Reset</button>
+            <p class="status-line" id="policy-stack-status"></p>
+          </div>
+        </div>
+
+        <div class="policy-sections" id="policy-sections"></div>
+      </section>
+
+      <!-- Docs tab -->
+      <section class="tab-panel" data-tab-panel="docs" hidden>
+        <div class="policy-hero">
+          <div>
+            <h2 class="policy-title">Important Docs</h2>
+            <p class="muted">The canonical top-level Pantheon documents. Click any card to read inline.</p>
+          </div>
+        </div>
+        <div class="docs-catalog" id="docs-catalog">
+          <div class="loading">Loading catalog…</div>
+        </div>
+        <div class="doc-reader" id="doc-reader" hidden>
+          <div class="doc-reader-head">
+            <div>
+              <h3 id="doc-reader-title">—</h3>
+              <p class="muted tiny" id="doc-reader-path"></p>
+            </div>
+            <button class="btn ghost" id="doc-reader-close">Close</button>
+          </div>
+          <div class="md-body" id="doc-reader-body"></div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span class="muted tiny">Scripts:</span>
+        <code>status.py</code>
+        <code>providers.py</code>
+        <code>switch-model.sh</code>
+        <code>apply-policy.sh</code>
+        <code>restart-gateway.sh</code>
+        <code>policy.py</code>
+        <code>docs.py</code>
+      </footer>
+
+    </div><!-- /.app-main -->
+  </div><!-- /.app-shell -->
+
+  <!-- Deity.md viewer/editor modal -->
+  <div class="modal" id="md-modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <header class="modal-header">
+        <div>
+          <h3 id="md-modal-title">deity.md</h3>
+          <p class="muted tiny" id="md-modal-path"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" id="md-edit-btn">Edit</button>
+          <button class="btn primary" id="md-save-btn" hidden>Save</button>
+          <button class="btn ghost" id="md-cancel-btn" hidden>Cancel</button>
+          <button class="btn ghost" data-close title="Close">×</button>
+        </div>
+      </header>
+      <pre class="md-viewer" id="md-viewer"></pre>
+      <textarea class="md-editor" id="md-editor" hidden spellcheck="false"></textarea>
+      <p class="status-line" id="md-status"></p>
+    </div>
+  </div>
+
+  <!-- Slot-switch modal — opened when a model stack slot is clicked.
+       One shared DOM node; context (which Deity / which slot / current model)
+       is filled in on open, so we don't duplicate this per card. -->
+  <div class="modal" id="slot-switch-modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel slot-switch-panel">
+      <header class="modal-header">
+        <div>
+          <h3 id="slot-switch-title">Switch model</h3>
+          <p class="muted tiny" id="slot-switch-sub">—</p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" data-close title="Close">×</button>
+        </div>
+      </header>
+
+      <div class="slot-switch-body">
+        <div class="preset-picker-row">
+          <select id="slot-provider-select" aria-label="Provider"></select>
+          <select id="slot-model-select" aria-label="Model"></select>
+        </div>
+
+        <details class="slot-add-model-details">
+          <summary>+ add a new model to this provider</summary>
+          <div class="add-model-form">
+            <input type="text" id="slot-add-id" placeholder="model id  (e.g. gpt-5.6, moonshotai/kimi-k3)" />
+            <input type="text" id="slot-add-label" placeholder="label (optional — shown in dropdown)" />
+            <input type="text" id="slot-add-baseurl" placeholder="base URL (auto-filled from provider)" />
+            <div class="add-model-actions">
+              <button type="button" class="btn primary small" id="slot-add-save">Add preset</button>
+              <p class="status-line add-model-status" id="slot-add-status"></p>
+            </div>
+          </div>
+        </details>
+
+        <details class="slot-custom-details">
+          <summary>Use custom model / provider (bypass presets)</summary>
+          <div class="custom-fields">
+            <input id="slot-custom-model"    placeholder="model id" />
+            <input id="slot-custom-provider" placeholder="provider id (e.g. openrouter)" />
+            <input id="slot-custom-baseurl"  placeholder="base URL" />
+          </div>
+        </details>
+      </div>
+
+      <div class="modal-footer">
+        <label class="toggle">
+          <input type="checkbox" id="slot-restart-toggle" checked>
+          <span>Restart gateway after</span>
+        </label>
+        <button class="btn primary" id="slot-switch-save">Switch</button>
+        <p class="status-line" id="slot-switch-status"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record-a-benchmark-run modal -->
+  <div class="modal" id="bench-run-modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <header class="modal-header">
+        <div>
+          <h3 id="bench-run-title">Record a benchmark run</h3>
+          <p class="muted tiny" id="bench-run-sub"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn ghost" data-close title="Close">×</button>
+        </div>
+      </header>
+      <div class="bench-run-form">
+        <label class="field">
+          <span>Passed?</span>
+          <select id="bench-run-pass">
+            <option value="true">Pass</option>
+            <option value="false">Fail</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Score (0.0 – 1.0)</span>
+          <input type="number" step="0.01" min="0" max="1" id="bench-run-score" value="0.80" />
+        </label>
+        <label class="field">
+          <span>Cost (USD, 0 if subscription)</span>
+          <input type="number" step="0.001" min="0" id="bench-run-cost" value="0" />
+        </label>
+        <label class="field">
+          <span>Duration (s)</span>
+          <input type="number" step="0.1" min="0" id="bench-run-duration" value="0" />
+        </label>
+        <label class="field field-wide">
+          <span>Notes</span>
+          <textarea id="bench-run-notes" rows="2" placeholder="What went right/wrong?"></textarea>
+        </label>
+        <label class="field field-wide">
+          <span class="muted tiny">
+            Model stack is auto-captured from this Deity's current config at write time.
+            Grader defaults to <code>manual:principal</code>.
+          </span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="bench-run-save">Save run</button>
+        <p class="status-line" id="bench-run-status"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Per-Deity card template ─────────────────────────────────────── -->
+  <template id="card-template">
+    <article class="card" data-profile="">
+      <header class="card-header" role="button" tabindex="0" aria-expanded="true" title="Click to collapse/expand">
+        <div class="card-title">
+          <span class="emoji"></span>
+          <div class="card-title-text">
+            <h2 class="deity-name"></h2>
+            <p class="deity-role muted"></p>
+          </div>
+        </div>
+        <div class="card-title-meta">
+          <div class="card-headline mono" title="Chat model"></div>
+          <div class="card-headline-sub muted tiny"></div>
+        </div>
+        <div class="header-right">
+          <div class="gateway-state">
+            <span class="dot"></span>
+            <span class="gateway-text"></span>
+          </div>
+          <span class="collapse-chevron" aria-hidden="true">⌄</span>
+        </div>
+      </header>
+
+      <div class="card-body-wrap">
+
+        <!-- Model stack -->
+        <section class="card-section stack-section">
+          <h4 class="section-head">Model stack</h4>
+          <div class="slot" data-slot="chat">
+            <div class="slot-label">Chat <span class="hint">primary inference</span></div>
+            <div class="slot-body">
+              <span class="slot-model mono"></span>
+              <span class="slot-provider-name mono"></span>
+              <span class="kind-badge"></span>
+            </div>
+          </div>
+          <div class="slot" data-slot="compression">
+            <div class="slot-label">Compression <span class="hint">context summarization</span></div>
+            <div class="slot-body">
+              <span class="slot-model mono"></span>
+              <span class="slot-provider-name mono"></span>
+              <span class="kind-badge"></span>
+            </div>
+          </div>
+          <div class="slot" data-slot="delegation">
+            <div class="slot-label">Delegation <span class="hint">subagent tasks</span></div>
+            <div class="slot-body">
+              <span class="slot-model mono"></span>
+              <span class="slot-provider-name mono"></span>
+              <span class="kind-badge"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Activity + cost -->
+        <section class="card-section activity-section">
+          <h4 class="section-head">Activity</h4>
+          <div class="activity-grid">
+            <div class="ag-corner"></div>
+            <div class="ag-col-h">24h</div>
+            <div class="ag-col-h">7d</div>
+            <div class="ag-col-h">30d</div>
+            <div class="ag-col-h" title="30-day daily trend">trend</div>
+
+            <div class="ag-row-h">Tokens</div>
+            <div class="ag-cell" data-metric="tokens_24h">—</div>
+            <div class="ag-cell" data-metric="tokens_7d">—</div>
+            <div class="ag-cell" data-metric="tokens_30d">—</div>
+            <div class="ag-trend"></div>
+
+            <div class="ag-row-h ag-row-implied" title="Retail value of usage covered by a flat-seat subscription (OpenCode Go, OpenAI Codex) or by a :free model. Not actually billed per call.">Implied $</div>
+            <div class="ag-cell" data-metric="implied_24h">—</div>
+            <div class="ag-cell" data-metric="implied_7d">—</div>
+            <div class="ag-cell" data-metric="implied_30d">—</div>
+            <div class="ag-trend" data-spark="implied"></div>
+
+            <div class="ag-row-h ag-row-actual" title="Out-of-pocket $ charged on metered API providers (paid Nous, OpenRouter, Anthropic, OpenAI, Fireworks, …).">Actual $</div>
+            <div class="ag-cell" data-metric="actual_24h">—</div>
+            <div class="ag-cell" data-metric="actual_7d">—</div>
+            <div class="ag-cell" data-metric="actual_30d">—</div>
+            <div class="ag-trend" data-spark="actual"></div>
+          </div>
+          <div class="activity-foot muted tiny">
+            <span>Last active</span>
+            <span class="last-active-text" data-metric="last_active">—</span>
+          </div>
+        </section>
+
+        <!-- Realm / Telegram -->
+        <section class="card-section meta-section">
+          <dl class="kv kv-compact">
+            <dt>Realm</dt><dd class="realm"></dd>
+            <dt>Telegram</dt><dd class="telegram"></dd>
+          </dl>
+        </section>
+
+        <!-- Heartbeats (from portal/registry/heartbeats.yaml) + local crons -->
+        <details class="collapsible cron-section">
+          <summary>Heartbeats <span class="count-badge cron-count">0</span></summary>
+          <ul class="cron-list"></ul>
+        </details>
+
+        <!-- Recent messages -->
+        <details class="collapsible messages-section">
+          <summary>Latest messages <span class="count-badge msg-count">0</span></summary>
+          <ul class="message-list"></ul>
+        </details>
+
+        <!-- Compact action row. Model switching happens by clicking
+             individual slots in the Model Stack above. -->
+        <section class="card-section card-actions-row">
+          <button class="btn ghost small view-deity-md-btn" disabled>View deity.md</button>
+          <button class="btn ghost small apply-policy-btn" title="Reset chat / compression / delegation to the canonical default in model-policy.md">
+            Reset to policy default
+          </button>
+          <button class="btn ghost small restart-btn" title="Restart this Deity's gateway">Restart gateway</button>
+          <p class="status-line muted card-status"></p>
+        </section>
+
+      </div><!-- /.card-body-wrap -->
+    </article>
+  </template>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
